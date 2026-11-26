@@ -152,7 +152,9 @@ for(let i=0;i<100;i++){let b=baseSkins.at(i%baseSkins.length),t=Math.floor(i/bas
 const weps=Array.of({n:'M4A1',dmg:50,max:30,am:30,sp:.14,cd:160,un:1},{n:'SPAS-12',dmg:100,max:8,am:8,sp:.34,cd:550,un:0},{n:'AWP SNIPER',dmg:150,max:5,am:5,sp:.06,cd:800,un:0},{n:'MINIGUN',dmg:35,max:100,am:100,sp:.22,cd:55,un:0});
 let cw=0,ls=0,px=2.5,py=2.5,pa=0.5,hp=100,kl=0,win=0,wt=0,fl=0,hit=0,dmg=0,bob=0,lt=0,aim=0,zr=58,zt=0,keys={},conf=Array.of();
 let en=Array.of(),crates=Array.of(),ws=null,netPlayers=Array.of(),lastNet=0,waitSec=0,waitIv=null;
-function spawnWorld(){en=Array.of();crates=Array.of();for(let i=0;i<99;i++){let rx,ry;do{rx=2+Math.random()*(MW-4);ry=2+Math.random()*(MH-4)}while(cell(rx,ry)!==0||Math.hypot(rx-px,ry-py)<5);let bMaxHp=Math.min(220,100+(botLvl-1)*10);en.push({x:rx,y:ry,hp:bMaxHp,mhp:bMaxHp,t:0,fl:0,wa:Math.random()*6.28,b:Math.random()*6,sk:Math.floor(Math.random()*50)})}for(let i=0;i<35;i++){let cx,cy;do{cx=2+Math.random()*(MW-4);cy=2+Math.random()*(MH-4)}while(cell(cx,cy)!==0);crates.push({x:cx,y:cy,w:1+(i%3),act:1})}}
+const botWords=Array.of('Shadow','Cyber','Neon','Blaze','Storm','Viper','Ghost','Titan','Nova','Rogue','Apex','Frost','Dragon','Falcon','Wolf','Ninja','Striker','Hunter','Phoenix','Sniper');
+function makeBotName(i){return botWords.at(i%botWords.length)+'_'+(10+i)}
+function spawnWorld(){en=Array.of();crates=Array.of();for(let i=0;i<99;i++){let rx,ry;do{rx=2+Math.random()*(MW-4);ry=2+Math.random()*(MH-4)}while(cell(rx,ry)!==0||Math.hypot(rx-px,ry-py)<5);let bMaxHp=Math.min(220,100+(botLvl-1)*10);en.push({x:rx,y:ry,name:makeBotName(i),hp:bMaxHp,mhp:bMaxHp,t:0,fl:0,wa:Math.random()*6.28,b:Math.random()*6,sk:Math.floor(Math.random()*50)})}for(let i=0;i<35;i++){let cx,cy;do{cx=2+Math.random()*(MW-4);cy=2+Math.random()*(MH-4)}while(cell(cx,cy)!==0);crates.push({x:cx,y:cy,w:1+(i%3),act:1})}}
 spawnWorld();
 function save(){try{localStorage.setItem('bb_c',coins);localStorage.setItem('bb_o',JSON.stringify(owned));localStorage.setItem('bb_e',eq);localStorage.setItem('bb_lvl',botLvl)}catch(e){}document.getElementById('coins').innerText=coins;let ll=document.getElementById('lobbyLvl');if(ll)ll.innerText=botLvl}function saveName(v){myName=v.trim();try{localStorage.setItem('bb_name',myName)}catch(e){}}
 function showMsg(t){msg.innerText=t;msg.style.display='block';clearTimeout(msg.tm);msg.tm=setTimeout(()=>msg.style.display='none',2000)}
@@ -164,7 +166,7 @@ function buySkin(i){let sk=skins.at(i);if(owned.includes(i)){eq=i}else if(coins>
 function beginMatch(srvBots){
   clearInterval(waitIv);btn.disabled=false;btn.innerText='SPIELEN';run=1;win=0;wt=0;hp=100;kl=0;cw=0;aim=0;zr=58;zt=0;conf=Array.of();netPlayers=Array.of();
   weps.forEach((w,i)=>{w.am=w.max;w.un=i===0?1:0});px=2.5+Math.random()*3;py=2.5+Math.random()*3;pa=0.5;spawnWorld();
-  if(srvBots&&srvBots.length>0){en=Array.of();let bMaxHp=Math.min(220,100+(botLvl-1)*10);srvBots.forEach(b=>en.push({x:b.x,y:b.y,hp:bMaxHp,mhp:bMaxHp,t:0,fl:0,wa:Math.random()*6.28,b:Math.random()*6,sk:b.sk}))}
+  if(srvBots&&srvBots.length>0){en=Array.of();let bMaxHp=Math.min(220,100+(botLvl-1)*10);srvBots.forEach((b,idx)=>en.push({x:b.x,y:b.y,name:makeBotName(idx),hp:bMaxHp,mhp:bMaxHp,t:0,fl:0,wa:Math.random()*6.28,b:Math.random()*6,sk:b.sk}))}
   lb.style.display='none';sm.style.display='none';btn.style.display='none';hud.style.display='block';document.getElementById('aliveTop').style.display='block';updTouchUI();updWbar();
 }
 function startGame(){
