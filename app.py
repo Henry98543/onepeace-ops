@@ -2,6 +2,7 @@ import os, asyncio, hashlib, base64, json, random, struct
 
 MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 waiting_room = None
+used_names = set()
 HTML_PATH = os.path.join(os.path.dirname(__file__), "brobro.html")
 
 class Room:
@@ -73,6 +74,7 @@ async def handle_client(reader, writer):
     global waiting_room
     pid = f"p_{random.randint(10000, 99999)}"
     room = None
+    my_name_low = None
     try:
         req = b""
         while b"\r\n\r\n" not in req:
@@ -113,18 +115,27 @@ async def handle_client(reader, writer):
             data = json.loads(raw)
             t = data.get("type")
             if t == "join":
+                raw_name = str(data.get("name", "")).strip()
+                if not raw_name:
+                    raw_name = "Spieler_" + pid.split("_").pop()
+                low = raw_name.lower()
+                if low in used_names:
+                    await send_json(writer, {"type": "name_taken"})
+                    continue
+                used_names.add(low)
+                my_name_low = low
                 if waiting_room is None or waiting_room.started or len(waiting_room.players) >= 100:
                     waiting_room = Room()
                     asyncio.create_task(countdown(waiting_room))
                 room = waiting_room
-                room.players.update({pid: {"w": writer, "id": pid, "x": 2.5, "y": 2.5, "pa": 0.5, "hp": 100, "sk": data.get("sk", 0)}})
+                room.players.update({pid: {"w": writer, "id": pid, "name": raw_name, "x": 2.5, "y": 2.5, "pa": 0.5, "hp": 100, "sk": data.get("sk", 0)}})
                 await send_json(writer, {"type": "joined", "id": pid, "timer": room.timer})
             elif t == "move" and room and room.started:
                 if pid in room.players:
                     p = room.players.get(pid)
                     p.update({"x": data.get("x"), "y": data.get("y"), "pa": data.get("pa"), "hp": data.get("hp")})
                     others = list(
-                        {"id": oid, "x": op.get("x"), "y": op.get("y"), "pa": op.get("pa"), "sk": op.get("sk"), "hp": op.get("hp")}
+                        {"id": oid, "name": op.get("name", ""), "x": op.get("x"), "y": op.get("y"), "pa": op.get("pa"), "sk": op.get("sk"), "hp": op.get("hp")}
                         for oid, op in room.players.items() if oid != pid and op.get("hp", 0) > 0
                     )
                     await send_json(writer, {"type": "state", "players": others})
@@ -138,6 +149,8 @@ async def handle_client(reader, writer):
     except:
         pass
     finally:
+        if my_name_low and my_name_low in used_names:
+            used_names.discard(my_name_low)
         if room and pid in room.players:
             room.players.pop(pid, None)
         try:
@@ -148,7 +161,7 @@ async def handle_client(reader, writer):
 async def main():
     port = int(os.environ.get("PORT", 8080))
     srv = await asyncio.start_server(handle_client, "0.0.0.0", port)
-    print(f"BROBRO Server läuft auf Port {port}")
+    print(f"BROBRO Server mit Namens-Check läuft auf Port {port}")
     async with srv:
         await srv.serve_forever()
 
